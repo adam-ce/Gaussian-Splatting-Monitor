@@ -103,15 +103,13 @@ namespace sibr {
 		sibr::Vector2i yuSize; ///< Working size.
 
 #ifndef HEADLESS
-		AVFormatContext* pFormatCtx; ///< Format context.
-        const AVOutputFormat* fmt; ///< Output format.
-        AVStream* video_st; ///< Output stream.
-        AVCodecContext* pCodecCtx; ///< Codec context.
-        const AVCodec* pCodec; ///< Codec.
-        AVPacket * pkt; ///< Encoding packet.
+		AVFormatContext* pFormatCtx = nullptr; ///< Format context.
+		AVStream* video_st = nullptr; ///< Output stream.
+		AVCodecContext* pCodecCtx = nullptr; ///< Codec context.
+		const AVCodec* pCodec = nullptr; ///< Codec.
+		AVPacket * pkt = nullptr; ///< Encoding packet.
 		
 #endif
-		static bool ffmpegInitDone; ///< FFMPEG initialization status.
 
 	};
 
