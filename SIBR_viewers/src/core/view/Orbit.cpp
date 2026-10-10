@@ -11,6 +11,7 @@
 
 
 #include "Orbit.hpp"
+#include <cmath>
 #include <boost/filesystem.hpp>
 #include "core/graphics/Input.hpp"
 #include "core/graphics/Viewport.hpp"
@@ -239,7 +240,54 @@ namespace sibr {
 
 	void Orbit::update(const sibr::Input & input, const float deltaTime, const Viewport & viewport)
 	{
-		update(input);
+		update(input, deltaTime, nullptr);
+	}
+
+	bool Orbit::startAutomatic(const InputCamera & camera, const Vector3f & center, const Vector3f & up, float degreesPerSecond)
+	{
+		if (!camera.position().allFinite() || !center.allFinite() || !up.allFinite()
+			|| up.norm() < 1e-6f || !std::isfinite(degreesPerSecond)) {
+			return false;
+		}
+		const Vector3f offset = camera.position() - center;
+		const Vector3f axis = up.normalized();
+		if (offset.cross(axis).norm() < 1e-6f) {
+			return false;
+		}
+		fromCamera(camera, nullptr);
+		_orbit.center = center;
+		_orbit.yAxis = axis;
+		_orbit.initialCamera = _currentCamera;
+		_automaticOffset = offset;
+		_automaticAngle = 0.0;
+		_automaticSpeed = degreesPerSecond;
+		_automaticPaused = false;
+		_automatic = true;
+		update(Input(), 0.0f, nullptr);
+		return true;
+	}
+
+	void Orbit::automaticSpeed(float degreesPerSecond)
+	{
+		if (std::isfinite(degreesPerSecond)) {
+			_automaticSpeed = degreesPerSecond;
+		}
+	}
+
+	void Orbit::update(const sibr::Input & input, float deltaTime, const std::shared_ptr<sibr::Raycaster> raycaster)
+	{
+		if (!_automatic) {
+			update(input, raycaster);
+			return;
+		}
+		if (!_automaticPaused && std::isfinite(deltaTime) && deltaTime > 0.0f) {
+			_automaticAngle = std::remainder(_automaticAngle
+				+ double(_automaticSpeed) * (M_PI / 180.0) * deltaTime, 2.0 * M_PI);
+		}
+		const Quaternionf rotation(Eigen::AngleAxisf(float(_automaticAngle), _orbit.yAxis));
+		Camera camera(_orbit.initialCamera);
+		camera.setLookAt(_orbit.center + rotation * _automaticOffset, _orbit.center, _orbit.yAxis);
+		_currentCamera = InputCamera(camera, _currentCamera.w(), _currentCamera.h());
 	}
 
 	const sibr::InputCamera & Orbit::getCamera( void ) const
@@ -254,6 +302,7 @@ namespace sibr {
 
 	void Orbit::fromCamera( const sibr::InputCamera & cam,  const std::shared_ptr<sibr::Raycaster> raycaster )
 	{
+		_automatic = false;
 		_orbit.initialCamera = cam;
 		_currentCamera = cam;
 		_hasBeenInitialized = true;

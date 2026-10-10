@@ -137,6 +137,9 @@ namespace sibr {
 		*/
 		void switchMode(const InteractionMode mode);
 
+		/** Start a steady orbit from the current camera, without requiring a proxy mesh. */
+		bool startAutomaticOrbit(const Vector3f & center, const Vector3f & up, float degreesPerSecond = 10.0f);
+
 		/** Save the current camera as a binary file to a standard location.
 		 * \param datasetPath destination directory
 		 * \note "default_camera.bin" will be appended to the path.
@@ -213,6 +216,9 @@ namespace sibr {
 
 		sibr::FPSCamera _fpsCamera; ///< FPS handler.
 		sibr::Orbit _orbit; ///< Orbit handler.
+		Vector3f _orbitCenter = Vector3f::Zero();
+		Vector3f _orbitUp = Vector3f::UnitY();
+		float _orbitSpeed = 10.0f;
 		sibr::TrackBall _trackball; ///< Trackball handler.
 
 		InteractionMode _currentMode; ///< Current handler mode.

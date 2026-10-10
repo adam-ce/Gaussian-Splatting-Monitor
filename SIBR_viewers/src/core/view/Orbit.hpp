@@ -67,6 +67,14 @@ namespace sibr {
 		*/
 		void fromCamera(const sibr::InputCamera & cam, const std::shared_ptr<sibr::Raycaster> raycaster);
 
+		/** Rotate around a fixed center and world up, preserving radius and elevation.
+		 * Returns false for invalid parameters or a camera on the rotation axis. */
+		bool startAutomatic(const InputCamera & camera, const Vector3f & center, const Vector3f & up, float degreesPerSecond);
+		bool isAutomatic() const { return _automatic; }
+		bool automaticPaused() const { return _automaticPaused; }
+		void automaticPaused(bool paused) { _automaticPaused = paused; }
+		void automaticSpeed(float degreesPerSecond);
+
 		/**
 			Update the orbit camera based on the user input (keyboard). Can require a raycaster if the user is alt-clicking to select a new orbit center.
 		\param input user input
@@ -80,6 +88,7 @@ namespace sibr {
 		\param viewport view viewport
 		*/
 		virtual void update(const sibr::Input & input, const float deltaTime, const Viewport & viewport) override;
+		void update(const sibr::Input & input, float deltaTime, const std::shared_ptr<sibr::Raycaster> raycaster);
 		
 		/** \return the current camera. */
 		virtual const sibr::InputCamera & getCamera( void ) const override;
@@ -153,6 +162,11 @@ namespace sibr {
 		bool _orbitPointClicked; ///< Has the user clicked on a point in the scene.
 		sibr::InputCamera _currentCamera; ///< Current camera.
 		OrbitParameters _orbit; ///< Parameters.
+		bool _automatic = false;
+		bool _automaticPaused = false;
+		float _automaticSpeed = 10.0f; ///< Degrees per second; negative reverses direction.
+		double _automaticAngle = 0.0; ///< Radians, accumulated using elapsed time.
+		Vector3f _automaticOffset;
 	
 	};
 }

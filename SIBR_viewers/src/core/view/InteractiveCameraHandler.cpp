@@ -208,6 +208,19 @@ namespace sibr {
 		fromCamera(_currentCamera);
 	}
 
+	bool InteractiveCameraHandler::startAutomaticOrbit(const Vector3f & center, const Vector3f & up, float degreesPerSecond) {
+		if (!_orbit.startAutomatic(_currentCamera, center, up, degreesPerSecond)) {
+			return false;
+		}
+		_orbitCenter = center;
+		_orbitUp = up.normalized();
+		_orbitSpeed = degreesPerSecond;
+		_currentMode = ORBIT;
+		_currentCamera = _orbit.getCamera();
+		_previousCamera = _currentCamera;
+		return true;
+	}
+
 	void InteractiveCameraHandler::switchMode(const InteractionMode mode) {
 		if (_currentMode == mode) {
 			return;
@@ -470,7 +483,7 @@ namespace sibr {
 
 			switch (_currentMode) {
 			case ORBIT:
-				_orbit.update(input, _raycaster);
+				_orbit.update(input, deltaTime, _raycaster);
 				_currentCamera = _orbit.getCamera();
 				break;
 			case INTERPOLATION:
@@ -493,7 +506,7 @@ namespace sibr {
 				break;
 			}
 
-			if (_shouldSmooth && _currentMode != INTERPOLATION) {
+			if (_shouldSmooth && _currentMode != INTERPOLATION && !(_currentMode == ORBIT && _orbit.isAutomatic())) {
 				const sibr::Camera newcam = sibr::Camera::interpolate(_previousCamera, _currentCamera, IBRVIEW_SMOOTHCAM_POWER);
 				_currentCamera = sibr::InputCamera(newcam, _currentCamera.w(), _currentCamera.h());
 			}
@@ -527,8 +540,10 @@ namespace sibr {
 		if (ImGui::Begin(fullName.c_str())) {
 
 			ImGui::PushScaledItemWidth(130);
-			ImGui::Combo("Mode", (int*)&_currentMode, "FPS\0Orbit\0Interp.\0Trackball\0None\0\0");
-			switchMode(_currentMode);
+			int mode = int(_currentMode);
+			if (ImGui::Combo("Mode", &mode, "FPS\0Orbit\0Interp.\0Trackball\0None\0\0")) {
+				switchMode(InteractionMode(mode));
+			}
 			ImGui::SameLine();
 			if (ImGui::Button("Load camera")) {
 				std::string selectedFile;
@@ -557,6 +572,24 @@ namespace sibr {
 			}
 
 
+			ImGui::Separator();
+			ImGui::InputFloat3("Orbit center", _orbitCenter.data());
+			ImGui::InputFloat3("Orbit up", _orbitUp.data());
+			if (ImGui::InputFloat("Orbit speed (deg/s)", &_orbitSpeed, 1.0f, 5.0f)) {
+				_orbit.automaticSpeed(_orbitSpeed);
+			}
+			if (ImGui::Button("Start / apply orbit")) {
+				if (!startAutomaticOrbit(_orbitCenter, _orbitUp, _orbitSpeed)) {
+					SIBR_LOG << "Orbit needs a nonzero up vector and a camera off the rotation axis." << std::endl;
+				}
+			}
+			if (_currentMode == ORBIT && _orbit.isAutomatic()) {
+				ImGui::SameLine();
+				bool paused = _orbit.automaticPaused();
+				if (ImGui::Checkbox("Pause orbit", &paused)) {
+					_orbit.automaticPaused(paused);
+				}
+			}
 			ImGui::Separator();
 			if (ImGui::Button("Snap to closest")) {
 				_currentCamId = findNearestCamera(_interpPath);

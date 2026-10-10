@@ -46,6 +46,10 @@ namespace sibr {
 		Arg<bool> loadImages = { "load_images", "Whether or not to load images for scene overview" };
 		Arg<std::string> ip = { "ip", "127.0.0.1", "Target IP to connect to (default localhost)"};
 		Arg<uint> port = { "port", 6009, "Port to use for connection" };
+		Arg<bool> orbit = { "orbit", "Start a steady camera orbit" };
+		Arg<float> orbitSpeed = { "orbit-speed", 10.0f, "Orbit speed in degrees per second (negative reverses direction)" };
+		Arg<Vector3f> orbitCenter = { "orbit-center", Vector3f(0, 0, 0), "Orbit center in scene coordinates" };
+		Arg<Vector3f> orbitUp = { "orbit-up", Vector3f(0, 1, 0), "World up / rotation axis" };
 	};
 
 }
