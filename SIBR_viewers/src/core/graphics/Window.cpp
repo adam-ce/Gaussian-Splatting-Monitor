@@ -149,6 +149,13 @@ namespace sibr
 			SIBR_LOG << "Initialization of GLFW" << std::endl;
 			glfwSetErrorCallback(glfwErrorCallback);
 
+#if defined(__linux__) && defined(GLFW_PLATFORM_X11)
+			// Use X11/XWayland for compatibility with the system GLX-based GLEW.
+			if (!args.offscreen) {
+				glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
+			}
+#endif
+
 			if (!glfwInit())
 				SIBR_ERR << "cannot init glfw" << std::endl;
 			if (!args.offscreen)
@@ -328,7 +335,7 @@ namespace sibr
 #else
 		if (err != GLEW_OK)
 #endif
-			SIBR_ERR << "cannot initialize GLEW (used to load OpenGL function)" << std::endl;
+			SIBR_ERR << "cannot initialize GLEW (used to load OpenGL function): " << glewGetErrorString(err) << std::endl;
 		(void)glGetError(); // I notice that glew might do wrong things during its init()
 							// some drivers complain about it. So I reset OpenGL's errors to discard this.
 
