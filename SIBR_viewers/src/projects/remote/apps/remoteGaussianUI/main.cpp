@@ -19,6 +19,7 @@
 #include <core/raycaster/Raycaster.hpp>
 #include <core/view/SceneDebugView.hpp>
 #include <algorithm>
+#include <cstdlib>
 
 #define PROGRAM_NAME "SIBR Remote Gaussian Viewer"
 using namespace sibr;
@@ -95,6 +96,7 @@ void resetScene(RemoteAppArgs myArgs,
 	// Camera handler for main view.
 	sibr::InteractiveCameraHandler::Ptr generalCamera(new InteractiveCameraHandler());
 	generalCamera->setup(scene->cameras()->inputCameras(), Viewport(0, 0, (float)usedResolution.x(), (float)usedResolution.y()), nullptr);
+	generalCamera->switchMode(InteractiveCameraHandler::TRACKBALL);
 	if (myArgs.orbit && !generalCamera->startAutomaticOrbit(myArgs.orbitCenter, myArgs.orbitUp, myArgs.orbitSpeed)) {
 		SIBR_ERR << "Invalid orbit center, up vector, or speed." << std::endl;
 	}
@@ -117,6 +119,16 @@ void resetScene(RemoteAppArgs myArgs,
 		if (!myArgs.noExit)
 			exit(0);
 	}
+}
+
+static void setPathTitle(Window& window, std::string path) {
+	if (const char* home = std::getenv("HOME")) {
+		const std::string prefix(home);
+		if (!prefix.empty() && (path == prefix || path.compare(0, prefix.size() + 1, prefix + "/") == 0)) {
+			path.replace(0, prefix.size(), "~");
+		}
+	}
+	glfwSetWindowTitle(window.GLFW(), path.c_str());
 }
 
 int main(int ac, char** av) {
@@ -148,10 +160,12 @@ int main(int ac, char** av) {
 	std::shared_ptr<sibr::SceneDebugView> topView;
 	
 	std::string currentName;
+	std::string currentTitle;
 
 	bool pathOverride = myArgs.dataset_path.isInit();
 	if (pathOverride)
 	{
+		setPathTitle(window, myArgs.dataset_path.get());
 		resetScene(myArgs, rendering_width, rendering_height, scene, remoteView, topView, multiViewManager);
 	}
 
@@ -164,6 +178,13 @@ int main(int ac, char** av) {
 			currentName = sceneName;
 			myArgs.dataset_path = currentName;
 			resetScene(myArgs, rendering_width, rendering_height, scene, remoteView, topView, multiViewManager);
+		}
+		const std::string modelPath = remoteView->modelPath();
+		const std::string titlePath = !modelPath.empty() ? modelPath : (pathOverride ? myArgs.dataset_path.get() : sceneName);
+		if (!titlePath.empty() && titlePath != currentTitle)
+		{
+			setPathTitle(window, titlePath);
+			currentTitle = titlePath;
 		}
 
 		sibr::Input::poll();

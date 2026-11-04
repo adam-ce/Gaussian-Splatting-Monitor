@@ -98,7 +98,9 @@ void sibr::RemotePointView::send_receive()
 					sendData[jKeepAlive] = _keepAlive ? 1 : 0;
 					sendData[jViewMat] = std::vector<float>((float*)&_remoteInfo.view, ((float*)&_remoteInfo.view) + 16);
 					sendData[jViewProjMat] = std::vector<float>((float*)&_remoteInfo.viewProj, ((float*)&_remoteInfo.viewProj) + 16);
-                    sendData[jRender] = _item_current;
+					sendData[jRender] = _item_current;
+					// Older servers ignore this and return the legacy metrics dictionary.
+					sendData["include_model_path"] = true;
 
 					message = sendData.dump();
 					requestedResolution = _remoteInfo.imgResolution;
@@ -142,10 +144,13 @@ void sibr::RemotePointView::send_receive()
 				}
 				// Deserialize the data to get the dictionary
 				json deserialized_data = json::parse(serialized_data.begin(), serialized_data.end());
+				const bool hasMetadata = deserialized_data.contains("model_path") && deserialized_data["model_path"].is_string();
+				const auto& metrics = hasMetadata ? deserialized_data.at("metrics") : deserialized_data;
 				{
 					std::lock_guard<std::mutex> lock(_renderDataMutex);
 					current_scene = std::string(sceneName.data());
-					_metrics = deserialized_data.get<std::map<std::string, double>>();
+					_metrics = metrics.get<std::map<std::string, double>>();
+					_modelPath = hasMetadata ? deserialized_data["model_path"].get<std::string>() : "";
 				}
 				// Now you can do operations with metrics_dict
 				// for (const auto& pair : globalMetricsDict) {

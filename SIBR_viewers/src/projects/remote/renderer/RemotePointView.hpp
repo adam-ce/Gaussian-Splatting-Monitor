@@ -72,9 +72,16 @@ namespace sibr {
 			return current_scene;
 		}
 
+		std::string modelPath()
+		{
+			std::lock_guard<std::mutex> lock(_renderDataMutex);
+			return _modelPath;
+		}
+
 	protected:
 
 		std::string current_scene;
+		std::string _modelPath;
 
 		struct RemoteRenderInfo
 		{
