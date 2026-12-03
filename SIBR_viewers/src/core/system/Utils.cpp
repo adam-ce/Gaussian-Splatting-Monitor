@@ -334,12 +334,11 @@ namespace sibr
 
 		char result[PATH_MAX];
 		ssize_t c = readlink("/proc/self/exe", result, PATH_MAX);
+		if (c < 0 || static_cast<size_t>(c) >= sizeof(result))
+			SIBR_ERR << "Can't read complete executable path" << std::endl;
+		result[c] = '\0'; // readlink does not append a string terminator.
 		len = c;
-		const char* path;
-		if( c != -1 )
-			path = dirname(result);
-		else
-			SIBR_ERR  << "Cant find executable path  "<< std::endl;
+		const char* path = dirname(result);
 
 
 		std::string installDirectory(parentDirectory(path));
